@@ -1,0 +1,67 @@
+name: Build Windows prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout installer
+        uses: actions/checkout@v4
+
+      - name: Checkout libwdi
+        uses: actions/checkout@v4
+        with:
+          repository: pbatard/libwdi
+          path: vendor/libwdi
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build libwdi x64
+        shell: pwsh
+        run: msbuild vendor/libwdi/libwdi.sln /m /p:Configuration=Release /p:Platform=x64
+
+      - name: Find wdi-simple
+        id: helper
+        shell: pwsh
+        run: |
+          $helper = Get-ChildItem vendor/libwdi -Recurse -Filter wdi-simple.exe |
+            Where-Object { $_.FullName -match '\\x64\\|\\Release\\' } |
+            Select-Object -First 1
+          if (-not $helper) { throw 'No se encontró wdi-simple.exe después de compilar libwdi.' }
+          "path=$($helper.FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Test classification rules
+        run: dotnet run --project src/RtlSdrDriverInstaller/RtlSdrDriverInstaller.csproj -c Release -- --self-test
+
+      - name: Publish installer
+        shell: pwsh
+        run: |
+          dotnet publish src/RtlSdrDriverInstaller/RtlSdrDriverInstaller.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -o artifacts/package
+          Copy-Item '${{ steps.helper.outputs.path }}' artifacts/package/wdi-simple.exe
+          Copy-Item README.md, LICENSE artifacts/package/
+          Copy-Item vendor/libwdi/COPYING* artifacts/package/ -ErrorAction SilentlyContinue
+          Compress-Archive artifacts/package/* artifacts/RTL-SDR-Blog-Driver-Installer-Windows11-x64-prototype.zip
+
+      - name: Upload prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: RTL-SDR-Blog-Driver-Installer-Windows11-x64-prototype
+          path: artifacts/RTL-SDR-Blog-Driver-Installer-Windows11-x64-prototype.zip
+          if-no-files-found: error
+
