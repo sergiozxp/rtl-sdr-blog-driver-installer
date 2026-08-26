@@ -54,6 +54,34 @@ jobs:
             throw "La instalación del WDK terminó con código $($process.ExitCode)."
           }
 
+      - name: Configure libwdi for WinUSB x64 only
+        shell: pwsh
+        run: |
+          $config = "vendor/libwdi/msvc/config.h"
+          $content = Get-Content $config -Raw
+
+          $content = $content.Replace(
+            '#define LIBUSB0_DIR "D:/libusb-win32"',
+            '// LIBUSB0_DIR disabled: WinUSB-only build'
+          )
+
+          $content = $content.Replace(
+            '#define LIBUSBK_DIR "D:/libusbK/bin"',
+            '// LIBUSBK_DIR disabled: WinUSB-only build'
+          )
+
+          $content = $content.Replace(
+            '#define OPT_M32',
+            '// OPT_M32 disabled: Windows 11 x64 only'
+          )
+
+          $content = $content.Replace(
+            '#define OPT_ARM',
+            '// OPT_ARM disabled: Windows 11 x64 only'
+          )
+
+          Set-Content $config $content -Encoding utf8
+
       - name: Build libwdi x64
         shell: pwsh
         run: msbuild vendor/libwdi/libwdi.sln /m /p:Configuration=Release /p:Platform=x64
