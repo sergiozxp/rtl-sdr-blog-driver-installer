@@ -29,3 +29,8 @@ x64. El ejecutable principal utiliza Windows Forms sobre .NET 8.
 Este proyecto se distribuye bajo GPL-3.0-or-later. `libwdi` se distribuye bajo
 LGPL-3.0-or-later; sus avisos se incluyen en el paquete generado.
 
+## Downloads
+
+Signed releases will be published from this repository. Code signing is provided free of charge by [SignPath Foundation](https://signpath.org/) through SignPath.io.
+
+Development builds are available from the [GitHub Actions](https://github.com/sergiozxp/rtl-sdr-blog-driver-installer/actions) workflow artifacts.
