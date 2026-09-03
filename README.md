@@ -49,6 +49,10 @@ Tras desinstalar, debes volver a instalar WinUSB para recibir con el programa SD
   `VID 0BDA / PID 2838`.
 - El programa trabaja únicamente sobre **Interface 0 (`MI_00`)** y conserva
   Interface 1 (`MI_01`). No admite dispositivos desconocidos ni detecciones ambiguas.
+- **Administrador de dispositivos:** después de instalar WinUSB es normal que todavía
+  aparezca un «Bulk-In, Interface» con advertencia correspondiente a Interface 1
+  (`MI_01`). Es la interfaz auxiliar/infrarroja no utilizada y no afecta la recepción
+  SDR. **No instales WinUSB ni otro controlador sobre Interface 1.**
 - **V3:** instalación, recepción y desinstalación comprobadas por el mantenedor.
 - **V4:** soportado por el código; la prueba final de instalación, recepción y
   desinstalación en hardware sigue pendiente.
