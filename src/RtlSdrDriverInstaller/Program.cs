@@ -7,7 +7,7 @@ internal static class Program
     {
         if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
         {
-            return DeviceClassifier.RunSelfTest();
+            return DeviceClassifier.RunSelfTest() != 0 ? 1 : UninstallSafetyTests.Run();
         }
 
         ApplicationConfiguration.Initialize();
@@ -15,4 +15,3 @@ internal static class Program
         return 0;
     }
 }
-

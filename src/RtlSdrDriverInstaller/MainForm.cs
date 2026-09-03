@@ -10,10 +10,12 @@ internal sealed class MainForm : Form
     private readonly ProgressBar _progress = new();
     private readonly Button _detectButton = new();
     private readonly Button _installButton = new();
+    private readonly Button _uninstallButton = new();
     private readonly Button _closeButton = new();
     private DetectionResult? _lastDetection;
     private bool _busy;
     private bool _canInstall;
+    private bool _canUninstall;
 
     internal MainForm()
     {
@@ -21,8 +23,8 @@ internal sealed class MainForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10F);
-        ClientSize = new Size(700, 510);
-        MinimumSize = new Size(640, 500);
+        ClientSize = new Size(960, 680);
+        MinimumSize = new Size(760, 540);
         AutoScroll = true;
         StartPosition = FormStartPosition.CenterScreen;
 
@@ -47,7 +49,7 @@ internal sealed class MainForm : Form
         };
         var subtitle = new Label
         {
-            Text = "Instala WinUSB exclusivamente en Interface 0 de un V3 o V4 reconocido."
+            Text = "Instala o desinstala WinUSB en Interface 0 de un RTL-SDR Blog V3 o V4 reconocido."
         };
         _status.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
         _status.Text = "Conecta un RTL-SDR Blog y pulsa Detectar.";
@@ -84,9 +86,12 @@ internal sealed class MainForm : Form
         _installButton.Text = "Instalar WinUSB";
         _installButton.Enabled = false;
         _installButton.Click += async (_, _) => await InstallAsync();
+        _uninstallButton.Text = "Desinstalar WinUSB";
+        _uninstallButton.Enabled = false;
+        _uninstallButton.Click += async (_, _) => await UninstallAsync();
         _closeButton.Text = "Cerrar";
         _closeButton.Click += (_, _) => Close();
-        foreach (var button in new[] { _detectButton, _installButton, _closeButton })
+        foreach (var button in new[] { _detectButton, _installButton, _uninstallButton, _closeButton })
         {
             button.AutoSize = true;
             button.MinimumSize = new Size(120, 42);
@@ -97,9 +102,33 @@ internal sealed class MainForm : Form
         layout.Controls.Add(buttons, 0, 6);
         Controls.Add(layout);
 
-        Shown += async (_, _) => await DetectAsync();
+        Shown += async (_, _) =>
+        {
+            FitWindowToContent(initial: true);
+            await DetectAsync();
+        };
         // Do not leave the driver helper running after closing its parent window.
         FormClosing += (_, e) => { if (_busy) e.Cancel = true; };
+    }
+
+    private void FitWindowToContent(bool initial = false)
+    {
+        var area = Screen.FromControl(this).WorkingArea;
+        var scale = DeviceDpi / 96F;
+        var maxWidth = Math.Max(1, area.Width - 32);
+        var maxHeight = Math.Max(1, area.Height - 32);
+        MinimumSize = new Size(Math.Min((int)(760 * scale), maxWidth), Math.Min((int)(540 * scale), maxHeight));
+        if (initial)
+            Size = new Size(Math.Min((int)(960 * scale), maxWidth), Math.Min((int)(720 * scale), maxHeight));
+        PerformLayout();
+        var content = Controls[0];
+        var neededHeight = content.GetPreferredSize(new Size(ClientSize.Width, 0)).Height + Height - ClientSize.Height + 16;
+        Height = Math.Min(maxHeight, Math.Max(Height, neededHeight));
+        if (initial)
+            Location = new Point(area.Left + (area.Width - Width) / 2, area.Top + (area.Height - Height) / 2);
+        else if (Bottom > area.Bottom)
+            Top = Math.Max(area.Top, area.Bottom - Height);
+        AutoScrollPosition = Point.Empty;
     }
 
     private async Task DetectAsync()
@@ -125,6 +154,7 @@ internal sealed class MainForm : Form
     private void ShowDetection(DetectionResult result)
     {
         _canInstall = false;
+        _canUninstall = false;
         if (!result.IsWindows11 || !result.IsX64)
         {
             ShowBlocked("Sistema no compatible", "Este prototipo funciona únicamente en Windows 11 x64.");
@@ -151,7 +181,63 @@ internal sealed class MainForm : Form
                 $"Controlador actual: {(string.IsNullOrWhiteSpace(result.InterfaceZeroService) ? "ninguno" : result.InterfaceZeroService)}\r\n" +
                 $"Interface 1 detectada: {(result.InterfaceOneCount == 1 ? "sí; permanecerá intacta" : "no")}";
             _canInstall = !result.InterfaceZeroService.Equals("WinUSB", StringComparison.OrdinalIgnoreCase);
+            _canUninstall = !_canInstall;
             if (!_canInstall) _details.Text += "\r\nWinUSB ya está instalado.";
+        }
+    }
+
+    private async Task UninstallAsync()
+    {
+        if (_busy || !_canUninstall || _lastDetection is not { IsSafeTarget: true } target) return;
+        var answer = MessageBox.Show(this,
+            $"Se retirará el paquete WinUSB de {DeviceClassifier.DisplayName(target.Model)} (Interface 0).\r\n\r\n" +
+            "Cierra primero tu programa SDR. La recepción dejará de funcionar hasta que vuelvas a instalar WinUSB.\r\n\r\n" +
+            "Interface 1 no se modificará. Si el paquete está compartido con otro dispositivo, la operación se detendrá.\r\n\r\n¿Deseas desinstalar?",
+            "Confirmar desinstalación", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+        if (answer != DialogResult.Yes) return;
+
+        BeginOperation("Desinstalando WinUSB...", "Comprobando el paquete y retirando el controlador. Espere sin desconectar el RTL-SDR.");
+        _lastDetection = null;
+        try
+        {
+            var result = await DriverUninstaller.UninstallAsync(target);
+            SaveLog(result.Log);
+            if (!result.Success)
+            {
+                ShowBlocked("No se pudo desinstalar WinUSB", "Windows no completó la desinstalación. Cierra el programa SDR y vuelve a detectar el dispositivo. Se guardó el registro técnico.");
+                return;
+            }
+            if (result.RebootRequired)
+            {
+                ShowBlocked("Reinicio pendiente", "Windows solicita reiniciar para completar la desinstalación. Reinicia el PC y vuelve a abrir el instalador.");
+                return;
+            }
+
+            SetStage("Verificando desinstalación...", "Consultando el controlador que Windows tiene asociado ahora al dispositivo.");
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                await Task.Delay(1500);
+                _lastDetection = await UsbDetector.DetectAsync();
+                if (_lastDetection.IsSafeTarget &&
+                    string.Equals(_lastDetection.InterfaceZeroInstanceId, target.InterfaceZeroInstanceId, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(_lastDetection.InterfaceZeroService, "WinUSB", StringComparison.OrdinalIgnoreCase))
+                {
+                    ShowDetection(_lastDetection);
+                    _status.Text = "WinUSB desinstalado";
+                    _details.Text += "\r\nPuedes volver a instalarlo con Instalar WinUSB.";
+                    return;
+                }
+            }
+            ShowBlocked("Desinstalación pendiente de comprobar",
+                "Windows retiró el paquete, pero aún no se confirmó que el V3/V4 seleccionado haya quedado sin WinUSB. Desconéctalo, vuelve a conectarlo y pulsa Detectar dispositivo. Windows puede asociar otro paquete disponible.");
+        }
+        catch (Exception ex)
+        {
+            ShowBlocked("No se pudo completar la desinstalación", ex.Message);
+        }
+        finally
+        {
+            EndOperation();
         }
     }
 
@@ -239,14 +325,17 @@ internal sealed class MainForm : Form
     {
         _busy = true;
         _canInstall = false;
+        _canUninstall = false;
         _detectButton.Enabled = false;
         _installButton.Enabled = false;
+        _uninstallButton.Enabled = false;
         _closeButton.Enabled = false;
         _progress.Visible = true;
         _progress.MarqueeAnimationSpeed = 30;
         _activity.Visible = true;
         Cursor = Cursors.WaitCursor;
         SetStage(message, activity);
+        FitWindowToContent();
     }
 
     private void SetStage(string message, string activity)
@@ -265,7 +354,9 @@ internal sealed class MainForm : Form
         Cursor = Cursors.Default;
         _detectButton.Enabled = true;
         _installButton.Enabled = _canInstall;
+        _uninstallButton.Enabled = _canUninstall;
         _closeButton.Enabled = true;
+        FitWindowToContent();
     }
 
     private void ShowBlocked(string title, string details)
@@ -274,7 +365,9 @@ internal sealed class MainForm : Form
         _status.Text = title;
         _details.Text = details;
         _canInstall = false;
+        _canUninstall = false;
         _installButton.Enabled = false;
+        _uninstallButton.Enabled = false;
     }
 
     private static void SaveLog(string log)
