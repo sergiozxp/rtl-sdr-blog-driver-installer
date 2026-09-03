@@ -35,7 +35,7 @@ internal sealed class MainForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 7,
+            RowCount = 8,
             Padding = new Padding(24)
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -100,6 +100,19 @@ internal sealed class MainForm : Form
             buttons.Controls.Add(button);
         }
         layout.Controls.Add(buttons, 0, 6);
+        var instructions = new Label
+        {
+            AutoSize = true,
+            Dock = DockStyle.Fill,
+            BackColor = Color.WhiteSmoke,
+            Padding = new Padding(12),
+            Margin = new Padding(0, 18, 0, 0),
+            Text =
+                "1) INSTALAR: conecta un solo RTL-SDR Blog V3 o V4, pulsa Detectar dispositivo y después Instalar WinUSB. Confirma y mantenlo conectado hasta que termine.\r\n\r\n" +
+                "2) DESINSTALAR: deja conectado un solo RTL-SDR Blog V3 o V4, pulsa Detectar dispositivo y después Desinstalar WinUSB. Confirma y mantenlo conectado hasta que termine.\r\n\r\n" +
+                "Cierra tu programa SDR antes de empezar. La operación puede tardar varios minutos; espera sin desconectar el dongle y sin pulsar otros botones."
+        };
+        layout.Controls.Add(instructions, 0, 7);
         Controls.Add(layout);
 
         Shown += async (_, _) =>
