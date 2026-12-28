@@ -1,7 +1,7 @@
 # RTL-SDR Blog Driver Installer
 
 Herramienta comunitaria para instalar y desinstalar **WinUSB** en receptores
-**RTL-SDR Blog V3 y V4**, en **Windows 11 x64 (Intel/AMD)**.
+**RTL-SDR Blog V3, V4 y V4L**, en **Windows 11 x64 (Intel/AMD)**.
 
 ## Descargar para Windows
 
@@ -17,7 +17,7 @@ Windows; los archivos «Source code» contienen el código fuente.
 1. Descarga el ZIP y utiliza **Extraer todo** en el Explorador de Windows.
 2. Conserva juntos todos los archivos extraídos, incluidos
    `RTL-SDR-Blog-Driver-Installer.exe` y `wdi-simple.exe`.
-3. Cierra cualquier programa SDR y conecta **un solo RTL-SDR Blog V3 o V4**.
+3. Cierra cualquier programa SDR y conecta **un solo RTL-SDR Blog V3, V4 o V4L**.
 4. Ejecuta `RTL-SDR-Blog-Driver-Installer.exe` y acepta el permiso de administrador.
 
 No ejecutes el programa directamente dentro del ZIP.
@@ -27,7 +27,8 @@ No ejecutes el programa directamente dentro del ZIP.
 Con el receptor **conectado**, pulsa **Detectar dispositivo**. Comprueba el modelo
 detectado, pulsa **Instalar WinUSB** y confirma. Mantén el receptor conectado
 hasta que termine la instalación y su verificación. Después puedes abrir tu
-programa SDR; para el V4, este también debe contar con soporte para ese modelo.
+programa SDR; para el V4 y el V4L, este también debe contar
+con soporte para ese modelo (`rtlsdr.dll` actualizada de RTL-SDR Blog, no incluida aquí).
 
 ## Desinstalar WinUSB
 
@@ -45,7 +46,8 @@ Tras desinstalar, debes volver a instalar WinUSB para recibir con el programa SD
 ## Compatibilidad y estado de las pruebas
 
 - Windows 11 x64; Windows ARM64 y otros sistemas no están validados.
-- Detección de V3 mediante `RTL2838UHIDIR` y de V4 mediante `Blog V4`, con
+- Detección de V3 mediante `RTL2838UHIDIR`, de V4 mediante `Blog V4`
+  y de V4L mediante `Blog V4L`, con
   `VID 0BDA / PID 2838`.
 - El programa trabaja únicamente sobre **Interface 0 (`MI_00`)** y conserva
   Interface 1 (`MI_01`). No admite dispositivos desconocidos ni detecciones ambiguas.
@@ -54,9 +56,9 @@ Tras desinstalar, debes volver a instalar WinUSB para recibir con el programa SD
   (`MI_01`). Es la interfaz auxiliar/infrarroja no utilizada y no afecta la recepción
   SDR. **No instales WinUSB ni otro controlador sobre Interface 1.**
 - **V3:** instalación, recepción y desinstalación comprobadas por el mantenedor.
-- **V4:** soportado por el código; la prueba final de instalación, recepción y
+- **V4 y V4L:** soportados por el código; la prueba final de instalación, recepción y
   desinstalación en hardware sigue pendiente.
-- La compilación incluye pruebas de clasificación y 19 casos de protección de
+- La compilación incluye pruebas de clasificación y 20 casos de protección de
   la desinstalación. Estas pruebas automáticas no sustituyen las pruebas de hardware.
 
 ## Avisos de Windows

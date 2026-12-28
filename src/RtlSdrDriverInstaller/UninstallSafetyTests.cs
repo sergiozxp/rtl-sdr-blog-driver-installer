@@ -18,6 +18,7 @@ internal static class UninstallSafetyTests
         {
             ("Recognized V3, exclusive package", target, package, true),
             ("Recognized V4, exclusive package", target with { BusDescription = "Blog V4" }, package, true),
+            ("Recognized V4L, exclusive package", target with { BusDescription = "Blog V4L" }, package, true),
             ("Case-insensitive OEM filename", target, package with { PublishedName = "OEM42.INF" }, true),
             ("Unknown dongle", target with { BusDescription = "Generic" }, package, false),
             ("Multiple connected dongles", target with { ParentCount = 2 }, package, false),

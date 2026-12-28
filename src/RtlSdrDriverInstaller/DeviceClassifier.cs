@@ -4,7 +4,8 @@ internal enum RtlModel
 {
     Unknown,
     BlogV3,
-    BlogV4
+    BlogV4,
+    BlogV4L
 }
 
 internal static class DeviceClassifier
@@ -14,6 +15,7 @@ internal static class DeviceClassifier
         {
             "RTL2838UHIDIR" => RtlModel.BlogV3,
             "Blog V4" => RtlModel.BlogV4,
+            "Blog V4L" => RtlModel.BlogV4L,
             _ => RtlModel.Unknown
         };
 
@@ -21,6 +23,7 @@ internal static class DeviceClassifier
     {
         RtlModel.BlogV3 => "RTL-SDR Blog V3",
         RtlModel.BlogV4 => "RTL-SDR Blog V4",
+        RtlModel.BlogV4L => "RTL-SDR Blog V4L",
         _ => "Dispositivo no reconocido"
     };
 
@@ -30,6 +33,7 @@ internal static class DeviceClassifier
         {
             ("RTL2838UHIDIR", RtlModel.BlogV3),
             ("Blog V4", RtlModel.BlogV4),
+            ("Blog V4L", RtlModel.BlogV4L),
             ("Bulk-In, Interface", RtlModel.Unknown),
             ("Generic RTL2832U", RtlModel.Unknown),
             (string.Empty, RtlModel.Unknown)

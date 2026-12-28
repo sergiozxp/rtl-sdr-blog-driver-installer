@@ -49,7 +49,7 @@ $bound = @(
         if (!target.IsSafeTarget ||
             !target.InterfaceZeroInstanceId.StartsWith(@"USB\VID_0BDA&PID_2838&MI_00\", StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(target.InterfaceZeroService, "WinUSB", StringComparison.OrdinalIgnoreCase))
-            return "Solo se puede retirar WinUSB de Interface 0 de un V3 o V4 reconocido.";
+            return "Solo se puede retirar WinUSB de Interface 0 de un V3, V4 o V4L reconocido.";
         if (!string.Equals(package.DeviceInstanceId, target.InterfaceZeroInstanceId, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(package.Service, "WinUSB", StringComparison.OrdinalIgnoreCase))
             return "El dispositivo o su controlador cambió. Pulsa Detectar dispositivo e inténtalo de nuevo.";

@@ -12,7 +12,7 @@ internal static class DriverInstaller
             return (false, "Falta wdi-simple.exe en la carpeta del instalador.");
         }
 
-        var deviceName = model == RtlModel.BlogV4 ? "RTL-SDR Blog V4" : "RTL-SDR Blog V3";
+        var deviceName = DeviceClassifier.DisplayName(model);
         var arguments =
             $"--type 0 --name \"{deviceName}\" --vid 0x0BDA --pid 0x2838 " +
             "--iid 0 --inf rtl-sdr-blog-winusb.inf --timeout 120000 --progressbar";
