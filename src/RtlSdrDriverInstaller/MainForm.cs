@@ -183,7 +183,8 @@ internal sealed class MainForm : Form
             _details.Text =
                 "Está instalado sobre el dispositivo completo, normalmente por otra herramienta como Zadig.\r\n" +
                 "Puede que ya funcione: cierra esta ventana y prueba la recepción en tu programa SDR.\r\n\r\n" +
-                "Solo si no recibe: pulsa Desinstalar WinUSB, desconecta y vuelve a conectar el receptor, " +
+                "Si no recibe, copia primero la rtlsdr.dll de la carpeta rtlsdr-dll en la de tu programa (ver LEEME.md).\r\n" +
+                "Si aun así no recibe: pulsa Desinstalar WinUSB, desconecta y vuelve a conectar el receptor, " +
                 "pulsa Detectar dispositivo y después Instalar WinUSB.";
             _canUninstall = true;
         }
@@ -348,7 +349,7 @@ internal sealed class MainForm : Form
 
         if (verified)
         {
-            MessageBox.Show(this, "WinUSB está instalado y el dispositivo informa un estado correcto. Ya puedes abrir tu programa SDR.",
+            MessageBox.Show(this, "WinUSB está instalado y el dispositivo informa un estado correcto. Ya puedes abrir tu programa SDR.\r\n\r\nSi no recibe, sobre todo con un V4L, copia en la carpeta del programa la rtlsdr.dll incluida en la carpeta rtlsdr-dll (ver LEEME.md).",
                 "Instalación verificada", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

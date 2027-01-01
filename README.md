@@ -28,7 +28,8 @@ Con el receptor **conectado**, pulsa **Detectar dispositivo**. Comprueba el mode
 detectado, pulsa **Instalar WinUSB** y confirma. Mantén el receptor conectado
 hasta que termine la instalación y su verificación. Después puedes abrir tu
 programa SDR; para el V4 y el V4L, este también debe contar
-con soporte para ese modelo (`rtlsdr.dll` actualizada de RTL-SDR Blog, no incluida aquí).
+con soporte para ese modelo. Si no recibe, copia en la carpeta del programa la
+`rtlsdr.dll` incluida en [`rtlsdr-dll`](rtlsdr-dll/LEEME.md).
 
 ## Desinstalar WinUSB
 

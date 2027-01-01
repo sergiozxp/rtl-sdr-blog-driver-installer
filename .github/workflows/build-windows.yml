@@ -108,6 +108,7 @@ jobs:
             -o artifacts/package
           Copy-Item '${{ steps.helper.outputs.path }}' artifacts/package/wdi-simple.exe
           Copy-Item README.md, LICENSE artifacts/package/
+          Copy-Item rtlsdr-dll artifacts/package/ -Recurse
           Copy-Item vendor/libwdi/COPYING* artifacts/package/ -ErrorAction SilentlyContinue
           Compress-Archive artifacts/package/* artifacts/RTL-SDR-Blog-Driver-Installer-Windows11-x64-prototype.zip
 
