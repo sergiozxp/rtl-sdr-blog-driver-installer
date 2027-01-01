@@ -14,12 +14,21 @@ internal sealed record DetectionResult(
     string InterfaceZeroService,
     int ParentCount,
     int InterfaceZeroCount,
-    int InterfaceOneCount)
+    int InterfaceOneCount,
+    string ParentService = "")
 {
     internal RtlModel Model => DeviceClassifier.Classify(BusDescription);
     internal bool IsSafeTarget =>
         IsWindows11 && IsX64 && Model != RtlModel.Unknown &&
         ParentCount == 1 && InterfaceZeroCount == 1;
+
+    // WinUSB bound to the whole composite device (typically by Zadig) hides MI_00/MI_01.
+    internal bool IsWholeDeviceTarget =>
+        IsWindows11 && IsX64 && Model != RtlModel.Unknown &&
+        ParentCount == 1 && InterfaceZeroCount == 0 && InterfaceOneCount == 0 &&
+        string.Equals(ParentService, "WinUSB", StringComparison.OrdinalIgnoreCase);
+
+    internal string UninstallInstanceId => IsWholeDeviceTarget ? ParentInstanceId : InterfaceZeroInstanceId;
 }
 
 internal static class UsbDetector
@@ -44,6 +53,7 @@ function Prop($id,$key) { try { [string](Get-PnpDeviceProperty -InstanceId $id -
   ParentCount=$parents.Count
   InterfaceZeroCount=$i0.Count
   InterfaceOneCount=$i1.Count
+  ParentService=if($p){Prop $p.InstanceId 'DEVPKEY_Device_Service'}else{''}
 } | ConvertTo-Json -Compress
 ";
 

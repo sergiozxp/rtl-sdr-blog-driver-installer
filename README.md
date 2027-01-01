@@ -43,6 +43,14 @@ Si Windows solicita reiniciar, el programa lo indica y no reinicia por su cuenta
 
 Tras desinstalar, debes volver a instalar WinUSB para recibir con el programa SDR.
 
+### Si WinUSB ya estaba instalado con otra herramienta
+
+Herramientas como Zadig pueden instalar WinUSB sobre el dispositivo completo. En ese
+caso Windows no muestra Interface 0 y el programa lo indica. Prueba primero la
+recepción; si no funciona, pulsa **Desinstalar WinUSB**, reconecta el receptor y
+pulsa **Detectar dispositivo** e **Instalar WinUSB**. Aquí se puede retirar un paquete
+de otra herramienta, siempre que no lo use ningún otro dispositivo.
+
 ## Compatibilidad y estado de las pruebas
 
 - Windows 11 x64; Windows ARM64 y otros sistemas no están validados.

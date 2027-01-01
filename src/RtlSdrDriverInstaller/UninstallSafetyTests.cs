@@ -14,11 +14,21 @@ internal static class UninstallSafetyTests
         var package = new DriverPackageInfo(id, "oem42.inf",
             @"C:\Windows\System32\DriverStore\FileRepository\rtl-sdr-blog-winusb.inf_test\rtl-sdr-blog-winusb.inf",
             "WinUSB", [id]);
+        const string parent = @"USB\VID_0BDA&PID_2838\TEST";
+        var whole = target with { BusDescription = "Blog V4L", InterfaceZeroInstanceId = "", InterfaceZeroStatus = "",
+            InterfaceZeroService = "", InterfaceZeroCount = 0, InterfaceOneCount = 0, ParentService = "WinUSB" };
+        var wholePackage = new DriverPackageInfo(parent, "oem102.inf", @"C:\x\blog_v4l.inf", "WinUSB", [parent]);
         var tests = new (string Name, DetectionResult Target, DriverPackageInfo Package, bool Allowed)[]
         {
             ("Recognized V3, exclusive package", target, package, true),
             ("Recognized V4, exclusive package", target with { BusDescription = "Blog V4" }, package, true),
             ("Recognized V4L, exclusive package", target with { BusDescription = "Blog V4L" }, package, true),
+            ("Whole-device WinUSB from another tool", whole, wholePackage, true),
+            ("Whole-device package shared", whole, wholePackage with { BoundInstances = [parent, other] }, false),
+            ("Whole-device unknown dongle", whole with { BusDescription = "Generic" }, wholePackage, false),
+            ("Whole-device without WinUSB", whole with { ParentService = "usbccgp" }, wholePackage, false),
+            ("Whole-device built-in package", whole, wholePackage with { PublishedName = "winusb.inf" }, false),
+            ("Whole-device foreign USB ID", whole with { ParentInstanceId = @"USB\VID_1234&PID_5678\TEST" }, wholePackage, false),
             ("Case-insensitive OEM filename", target, package with { PublishedName = "OEM42.INF" }, true),
             ("Unknown dongle", target with { BusDescription = "Generic" }, package, false),
             ("Multiple connected dongles", target with { ParentCount = 2 }, package, false),

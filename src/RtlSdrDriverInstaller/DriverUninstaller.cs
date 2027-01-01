@@ -46,19 +46,25 @@ $bound = @(
 
     internal static string? ValidatePackage(DetectionResult target, DriverPackageInfo package)
     {
-        if (!target.IsSafeTarget ||
-            !target.InterfaceZeroInstanceId.StartsWith(@"USB\VID_0BDA&PID_2838&MI_00\", StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(target.InterfaceZeroService, "WinUSB", StringComparison.OrdinalIgnoreCase))
+        var whole = target.IsWholeDeviceTarget;
+        var validTarget = whole
+            ? target.ParentInstanceId.StartsWith(@"USB\VID_0BDA&PID_2838\", StringComparison.OrdinalIgnoreCase)
+            : target.IsSafeTarget &&
+              target.InterfaceZeroInstanceId.StartsWith(@"USB\VID_0BDA&PID_2838&MI_00\", StringComparison.OrdinalIgnoreCase) &&
+              string.Equals(target.InterfaceZeroService, "WinUSB", StringComparison.OrdinalIgnoreCase);
+        if (!validTarget)
             return "Solo se puede retirar WinUSB de Interface 0 de un V3, V4 o V4L reconocido.";
-        if (!string.Equals(package.DeviceInstanceId, target.InterfaceZeroInstanceId, StringComparison.OrdinalIgnoreCase) ||
+        if (!string.Equals(package.DeviceInstanceId, target.UninstallInstanceId, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(package.Service, "WinUSB", StringComparison.OrdinalIgnoreCase))
             return "El dispositivo o su controlador cambió. Pulsa Detectar dispositivo e inténtalo de nuevo.";
         if (!Regex.IsMatch(package.PublishedName ?? "", @"\Aoem[0-9]+\.inf\z", RegexOptions.IgnoreCase))
             return "No se pudo identificar un paquete OEM para desinstalar.";
-        if (!string.Equals(Path.GetFileName(package.OriginalFileName), "rtl-sdr-blog-winusb.inf", StringComparison.OrdinalIgnoreCase))
+        // A whole-device package comes from another tool, so its name is unknown;
+        // the exclusive-use check below still applies.
+        if (!whole && !string.Equals(Path.GetFileName(package.OriginalFileName), "rtl-sdr-blog-winusb.inf", StringComparison.OrdinalIgnoreCase))
             return "Este paquete no fue identificado como el de nuestro instalador. Utiliza el Administrador de dispositivos para revisarlo.";
         if (package.BoundInstances is not { Length: 1 } ||
-            !string.Equals(package.BoundInstances[0], target.InterfaceZeroInstanceId, StringComparison.OrdinalIgnoreCase))
+            !string.Equals(package.BoundInstances[0], target.UninstallInstanceId, StringComparison.OrdinalIgnoreCase))
             return "El paquete está compartido con otros dispositivos, incluidos dispositivos desconectados, o no se pudo confirmar su uso exclusivo. No se eliminará.";
         return null;
     }
@@ -66,8 +72,9 @@ $bound = @(
     internal static async Task<UninstallResult> UninstallAsync(DetectionResult selected)
     {
         var current = await UsbDetector.DetectAsync();
-        if (!current.IsSafeTarget || current.Model != selected.Model ||
-            !string.Equals(current.InterfaceZeroInstanceId, selected.InterfaceZeroInstanceId, StringComparison.OrdinalIgnoreCase))
+        if (!(current.IsSafeTarget || current.IsWholeDeviceTarget) || current.Model != selected.Model ||
+            current.IsWholeDeviceTarget != selected.IsWholeDeviceTarget ||
+            !string.Equals(current.UninstallInstanceId, selected.UninstallInstanceId, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("El dispositivo cambió. Vuelve a detectarlo antes de desinstalar.");
 
         var info = new ProcessStartInfo
@@ -83,7 +90,7 @@ $bound = @(
                      Convert.ToBase64String(Encoding.Unicode.GetBytes(InspectScript)) })
             info.ArgumentList.Add(arg);
         // Pass the device identifier as data, never interpolated PowerShell code.
-        info.Environment["RTL_UNINSTALL_INSTANCE"] = current.InterfaceZeroInstanceId;
+        info.Environment["RTL_UNINSTALL_INSTANCE"] = current.UninstallInstanceId;
         var inspected = await RunAsync(info);
         if (inspected.ExitCode != 0)
             throw new InvalidOperationException("No se pudo comprobar el paquete del controlador. " + inspected.Error.Trim());
@@ -94,9 +101,9 @@ $bound = @(
 
         // Recheck the selected device after the potentially slow package inventory.
         var latest = await UsbDetector.DetectAsync();
-        if (!latest.IsSafeTarget || latest.Model != current.Model ||
-            !string.Equals(latest.InterfaceZeroInstanceId, current.InterfaceZeroInstanceId, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(latest.InterfaceZeroService, "WinUSB", StringComparison.OrdinalIgnoreCase))
+        if (latest.IsWholeDeviceTarget != current.IsWholeDeviceTarget || latest.Model != current.Model ||
+            !string.Equals(latest.UninstallInstanceId, current.UninstallInstanceId, StringComparison.OrdinalIgnoreCase) ||
+            ValidatePackage(latest, package) is not null)
             throw new InvalidOperationException("El dispositivo cambió durante la comprobación. No se inició la desinstalación.");
 
         var remove = new ProcessStartInfo
@@ -113,7 +120,7 @@ $bound = @(
         var result = await RunAsync(remove);
         var reboot = result.ExitCode == 3010;
         return new UninstallResult(result.ExitCode == 0 || reboot, reboot,
-            $"Dispositivo: {current.InterfaceZeroInstanceId}\r\nPaquete: {package.PublishedName}\r\n" +
+            $"Dispositivo: {current.UninstallInstanceId}\r\nPaquete: {package.PublishedName}\r\n" +
             $"Código: {result.ExitCode}\r\n{result.Output}\r\n{result.Error}");
     }
 

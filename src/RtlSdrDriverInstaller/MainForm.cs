@@ -176,9 +176,20 @@ internal sealed class MainForm : Form
         {
             ShowBlocked("No se encontró un RTL-SDR", "Conecta un solo RTL-SDR Blog V3, V4 o V4L y pulsa Detectar dispositivo.");
         }
+        else if (result.IsWholeDeviceTarget)
+        {
+            _status.ForeColor = Color.DarkGreen;
+            _status.Text = $"{DeviceClassifier.DisplayName(result.Model)}: WinUSB ya está instalado";
+            _details.Text =
+                "Está instalado sobre el dispositivo completo, normalmente por otra herramienta como Zadig.\r\n" +
+                "Puede que ya funcione: cierra esta ventana y prueba la recepción en tu programa SDR.\r\n\r\n" +
+                "Solo si no recibe: pulsa Desinstalar WinUSB, desconecta y vuelve a conectar el receptor, " +
+                "pulsa Detectar dispositivo y después Instalar WinUSB.";
+            _canUninstall = true;
+        }
         else if (result.ParentCount != 1 || result.InterfaceZeroCount != 1)
         {
-            ShowBlocked("Detección ambigua", $"Dispositivos principales: {result.ParentCount}; Interface 0: {result.InterfaceZeroCount}. No se realizarán cambios.");
+            ShowBlocked("Detección ambigua", $"Dispositivos principales: {result.ParentCount}; Interface 0: {result.InterfaceZeroCount}; descripción USB: {result.BusDescription}; controlador: {(string.IsNullOrWhiteSpace(result.ParentService) ? "ninguno" : result.ParentService)}. No se realizarán cambios.");
         }
         else if (result.Model == RtlModel.Unknown)
         {
@@ -201,11 +212,13 @@ internal sealed class MainForm : Form
 
     private async Task UninstallAsync()
     {
-        if (_busy || !_canUninstall || _lastDetection is not { IsSafeTarget: true } target) return;
+        if (_busy || !_canUninstall || _lastDetection is not { } target ||
+            !(target.IsSafeTarget || target.IsWholeDeviceTarget)) return;
+        var whole = target.IsWholeDeviceTarget;
         var answer = MessageBox.Show(this,
-            $"Se retirará el paquete WinUSB de {DeviceClassifier.DisplayName(target.Model)} (Interface 0).\r\n\r\n" +
+            $"Se retirará el paquete WinUSB de {DeviceClassifier.DisplayName(target.Model)} ({(whole ? "dispositivo completo" : "Interface 0")}).\r\n\r\n" +
             "Cierra primero tu programa SDR. La recepción dejará de funcionar hasta que vuelvas a instalar WinUSB.\r\n\r\n" +
-            "Interface 1 no se modificará. Si el paquete está compartido con otro dispositivo, la operación se detendrá.\r\n\r\n¿Deseas desinstalar?",
+            (whole ? "" : "Interface 1 no se modificará. ") + "Si el paquete está compartido con otro dispositivo, la operación se detendrá.\r\n\r\n¿Deseas desinstalar?",
             "Confirmar desinstalación", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes) return;
 
@@ -231,7 +244,13 @@ internal sealed class MainForm : Form
             {
                 await Task.Delay(1500);
                 _lastDetection = await UsbDetector.DetectAsync();
-                if (_lastDetection.IsSafeTarget &&
+                if (whole && _lastDetection.IsSafeTarget)
+                {
+                    // Windows restored the composite driver, so Interface 0 is visible again.
+                    ShowDetection(_lastDetection);
+                    return;
+                }
+                if (!whole && _lastDetection.IsSafeTarget &&
                     string.Equals(_lastDetection.InterfaceZeroInstanceId, target.InterfaceZeroInstanceId, StringComparison.OrdinalIgnoreCase) &&
                     !string.Equals(_lastDetection.InterfaceZeroService, "WinUSB", StringComparison.OrdinalIgnoreCase))
                 {
